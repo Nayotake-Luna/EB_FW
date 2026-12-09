@@ -150,7 +150,7 @@ h1{font-size:22px; font-weight:700}
     </div>
 
     <div class="card">
-      <h2>小品項（10選3，每項最少1單位）</h2>
+      <h2>小品項（至少選3款，每項最少1單位）</h2>
       <div id="smallRows"></div>
     </div>
   </div>
@@ -314,11 +314,11 @@ function recalc(){
     : {ok:false, text:`✗ 未達下限（下限${floor}）`};
   checks.push({label:"檢查②：小品項合計是否達下限？", ok:chk2.ok, text:chk2.text});
 
-  const chk3ok = smallCount === N_PICK;
+  const chk3ok = smallCount >= N_PICK;
   checks.push({
-    label: `檢查③：是否剛好選定${N_PICK}款小品項？`,
+    label: `檢查③：小品項是否大於等於${N_PICK}款？`,
     ok: chk3ok,
-    text: chk3ok ? `✓ 剛好${N_PICK}款，且皆≥1單位` : `⚠ 目前共 ${smallCount} 款有數量`
+    text: chk3ok ? `✓ 已選${smallCount}款（≥${N_PICK}款），且皆≥1單位` : `⚠ 目前共 ${smallCount} 款有數量，至少需${N_PICK}款`
   });
 
   checksEl.innerHTML = "";
