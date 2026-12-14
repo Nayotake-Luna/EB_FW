@@ -129,7 +129,7 @@ h1{font-size:22px; font-weight:700}
   padding:10px 12px; border-radius:10px; font-size:12.5px; line-height:1.5;
 }
 .check .label{color:var(--ink-dim); min-width:0}
-.check .state{font-weight:700; white-space:nowrap}
+.check .state{font-weight:700; text-align:right}
 .check.ok{background:var(--ok-bg)}
 .check.ok .state{color:var(--ok-ink)}
 .check.warn{background:var(--warn-bg)}
@@ -182,7 +182,7 @@ h1{font-size:22px; font-weight:700}
 
   <div class="groups">
     <div class="card">
-      <h2>大品項（2選1，請勿同時輸入兩款）</h2>
+      <h2>大品項（可兩款同時開單，至少一款須達口數門檻）</h2>
       <div id="bigRows"></div>
     </div>
 
@@ -327,31 +327,26 @@ function recalc(){
 
   const smallSum = SMALL.reduce((s,p) => s + state.small[p.code], 0);
   const smallCount = SMALL.reduce((s,p) => s + (state.small[p.code] > 0 ? 1 : 0), 0);
-  const dualActive = amoxQty > 0 && anbQty > 0;
-  const activeAnchor = amoxQty > 0 ? BIG[0] : (anbQty > 0 ? BIG[1] : null);
-  const activeQty = activeAnchor ? (activeAnchor.code === "A024226" ? amoxQty : anbQty) : 0;
-  const floor = activeAnchor ? activeAnchor.floor : 0;
+  // 兩款大品項可同時開單；至少一款須達口數門檻
+  const ordered = BIG.filter(p => state.big[p.code] > 0);
+  const qualified = ordered.filter(p => state.big[p.code] >= p.threshold);
+  const floorBase = qualified.length ? qualified : ordered;
+  const floor = floorBase.reduce((s,p) => s + p.floor, 0);
 
   const checks = [];
-  checks.push({
-    label: "是否同時對兩款大品項開單？",
-    ok: !dualActive,
-    text: dualActive ? "⚠ 請改為分開立單" : "✓ 正常"
-  });
   checks.push({
     label: `小品項合計數量：${smallSum}`,
     ok: true, neutral: true,
     text: `共 ${smallSum} 單位`
   });
   let chk1;
-  if (!activeAnchor) chk1 = {ok:null, text:"— 尚未選定大品項"};
-  else chk1 = activeQty >= activeAnchor.threshold
-    ? {ok:true, text:`✓ 已達${activeAnchor.threshold}單位門檻`}
-    : {ok:false, text:`✗ 未達${activeAnchor.threshold}單位門檻`};
-  checks.push({label:"檢查①：大品項是否達口數門檻？", ok:chk1.ok, text:chk1.text});
+  if (!ordered.length) chk1 = {ok:null, text:"— 尚未選定大品項"};
+  else if (qualified.length) chk1 = {ok:true, text:"✓ 已達門檻：" + qualified.map(p => p.name.split(" ")[0] + "≥" + p.threshold).join("、")};
+  else chk1 = {ok:false, text:"✗ 兩款皆未達門檻（至少一款須達：" + BIG.map(p => p.name.split(" ")[0] + p.threshold).join(" / ") + "）"};
+  checks.push({label:"檢查①：至少一款大品項是否達口數門檻？", ok:chk1.ok, text:chk1.text});
 
   let chk2;
-  if (!activeAnchor) chk2 = {ok:null, text:"— 尚未選定大品項"};
+  if (!ordered.length) chk2 = {ok:null, text:"— 尚未選定大品項"};
   else chk2 = smallSum >= floor
     ? {ok:true, text:`✓ 通過（下限${floor}）`}
     : {ok:false, text:`✗ 未達下限（下限${floor}）`};
